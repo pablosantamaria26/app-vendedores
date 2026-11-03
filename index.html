@@ -1045,7 +1045,7 @@
       const p = pl || {};
       switch (act) {
         case 'get_app_data':
-          return { accion: 'get_app_data', vendedor: p.vendedor };
+          return { accion: 'get_app_data', vendedor: p.vendedor, vendedor_id: state.user?.id };
         case 'registrar_movimiento':
           return { accion: 'registrar_movimiento', vendedor: p.vendedor, clienteId: p.clienteId, tipo: p.tipo, motivo: p.motivo, observacion: p.observacion };
         case 'registrar_batch':
@@ -1712,6 +1712,11 @@ async function init() {
 
   try {
     const d = await api('get_app_data', { vendedor: vend }, 25000);
+    /* Le corrigieron el nombre: sigue siendo la misma persona, con el nombre nuevo. */
+    if (d?.vendedor_actual && state.user && d.vendedor_actual !== state.user.vendedor) {
+      state.user.vendedor = d.vendedor_actual;
+      localStorage.setItem('ml_user', JSON.stringify(state.user));
+    }
     state.db = d || {};
     setAppCache_(vend, state.db);
 
@@ -2327,10 +2332,32 @@ function maybeShowTardeModal_(backendData) {
         }
       }
       el('client-ticket').textContent = t;
+      cargarHistorialCliente_(cid);
 
       const m = el('modal-client');
       m.classList.remove('hidden');
       m.classList.add('flex');
+    }
+
+    /* Cómo se atendió a este cliente, con quién lo hizo: acompaña al cliente aunque cambie de vendedor. */
+    async function cargarHistorialCliente_(cid) {
+      let box = el('client-historial');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'client-historial';
+        box.className = 'mt-3 text-xs';
+        el('client-ticket').parentElement.insertAdjacentElement('afterend', box);
+      }
+      box.textContent = 'Cargando historial…';
+      try {
+        const r = await fetch(WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'historial_cliente', cliente_id: String(cid) }) });
+        const j = await r.json();
+        const filas = (j.visitas || []).slice(0, 10);
+        const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        box.innerHTML = '<div class="font-bold mb-1">Historial de atención</div>' + (filas.length
+          ? filas.map(v => '<div class="py-1 border-t border-black/10">' + esc(new Date(v.created_at).toLocaleDateString('es-AR')) + ' · ' + esc(v.tipo) + ' · <b>' + esc(v.vendedor) + '</b>' + (v.nota ? '<br>' + esc(v.nota) : '') + '</div>').join('')
+          : '<div class="opacity-60">Sin visitas registradas.</div>');
+      } catch (e) { box.textContent = 'No se pudo cargar el historial.'; }
     }
 
     function closeClientModal() {
