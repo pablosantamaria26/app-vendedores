@@ -1,5 +1,5 @@
 /* service-worker.js — Mercado Limpio Ventas (PWA) */
-const CACHE_VERSION = 'ml-pwa-v33';
+const CACHE_VERSION = 'ml-pwa-v34';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -38,7 +38,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.map(k => {
-      if (![STATIC_CACHE, RUNTIME_CACHE].includes(k)) return caches.delete(k);
+      if (k.startsWith("ml-pwa-") && ![STATIC_CACHE, RUNTIME_CACHE].includes(k)) return caches.delete(k);
     }));
     await self.clients.claim();
   })());
