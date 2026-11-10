@@ -1429,14 +1429,19 @@ document.addEventListener('DOMContentLoaded', () => {
       const cli = (state.db.clientes || []).find(x => String(x.id) === String(id));
       if (!cli) return toast('Cliente no encontrado', 'error');
       const lat = Number(cli.lat), lng = Number(cli.lng);
+      const locNorm = normalizarLocalidadMaps_(cli.localidad);
+      const direccion = String(cli.direccion || '').trim();
       let dest;
-      if (cli.lat && cli.lng && coordEnZona_(lat, lng)) {
+      // La dirección escrita manda: las coordenadas importadas en mar-2026 quedaron
+      // corridas entre clientes y llevaban al local de otro.
+      if (direccion) {
+        dest = encodeURIComponent([direccion, locNorm, 'Provincia de Buenos Aires', 'Argentina'].filter(Boolean).join(', '));
+      } else if (cli.lat && cli.lng && coordEnZona_(lat, lng)) {
         dest = lat + ',' + lng;
+      } else if (locNorm) {
+        dest = encodeURIComponent([locNorm, 'Provincia de Buenos Aires', 'Argentina'].join(', '));
       } else {
-        const locNorm = normalizarLocalidadMaps_(cli.localidad);
-        const q = [cli.direccion, locNorm, 'Provincia de Buenos Aires', 'Argentina'].filter(Boolean).join(', ').trim();
-        if (!cli.direccion && !locNorm) return toast('Sin dirección ni GPS', 'error');
-        dest = encodeURIComponent(q);
+        return toast('Sin dirección ni GPS', 'error');
       }
       window.open('https://www.google.com/maps/dir/?api=1&destination=' + dest + '&travelmode=driving', '_blank', 'noopener');
     }
