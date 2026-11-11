@@ -901,7 +901,11 @@
     const APP_CACHE_TTL_MS = 1000 * 60 * 12; // 12 min
     const APP_CACHE_KEY = (v) => `ml_app_cache_${CACHE_VER}_${String(v||'GEN').toUpperCase()}`;
     const APP_CACHE_META_KEY = (v) => `ml_app_cache_meta_${CACHE_VER}_${String(v||'GEN').toUpperCase()}`;
-    const ONBOARD_KEY = (v) => `ml_onboard_done_${CACHE_VER}_${String(v||'GEN').toUpperCase()}`;
+    /* Perfil reiniciado por Administración (11/11/2026): el perfil que tenía MARIANA era de otra persona
+       (Martín López) y pasó a su identidad. La marca de «bienvenida hecha» de ese teléfono no vale para el
+       perfil nuevo: con la fecha en la clave, la bienvenida se le ofrece una vez más. Solo a quien figura acá. */
+    const PERFIL_REINICIADO = { MARIANA: '2026-11-11' };
+    const ONBOARD_KEY = (v) => { const n = String(v||'GEN').toUpperCase(); return `ml_onboard_done_${CACHE_VER}_${n}` + (PERFIL_REINICIADO[n] ? '_' + PERFIL_REINICIADO[n] : ''); };
 
     const WEEK_KEY = (v) => `ml_week_progress_${CACHE_VER}_${String(v||'GEN').toUpperCase()}`; // {weekId, zones:{ZONA:{ts,turno,motivo}}}
     const ZONE_LAST_KEY = (v) => `ml_zone_last_${CACHE_VER}_${String(v||'GEN').toUpperCase()}`;
