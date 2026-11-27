@@ -301,10 +301,6 @@
         <i class="fas fa-location-arrow"></i> <span id="btn-start-lbl">INICIAR</span>
       </button>
     </div>
-
-    <button onclick="toggleAIChat(true)" class="fixed bottom-6 right-6 w-14 h-14 bg-indigo-600 rounded-full shadow-xl flex items-center justify-center z-30 btn-press text-white border-2 border-white dark:border-slate-700">
-      <i class="fas fa-headset text-xl"></i>
-    </button>
   </section>
 
   <!-- RUTA -->
@@ -530,12 +526,9 @@
         <div id="week-list" class="max-h-72 overflow-y-auto no-scrollbar space-y-2"></div>
       </div>
 
-      <div class="mt-5 grid grid-cols-2 gap-3">
+      <div class="mt-5 grid grid-cols-1 gap-3">
         <button onclick="resetWeekProgress()" class="btn-press py-3 rounded-xl font-black bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
           Reset semana
-        </button>
-        <button onclick="askAIWeekPlan()" class="btn-press py-3 rounded-xl font-black bg-blue-600 text-white flex items-center justify-center gap-2">
-          <i class="fas fa-brain"></i> Pedir plan a soporte
         </button>
       </div>
     </div>
@@ -944,11 +937,9 @@
       { id:'pf_9',  empresa:'ABB', dir:'Av. 12 de Octubre 1445',  loc:'Florencio Varela', full:'Av. 12 de Octubre 1445, Florencio Varela, Buenos Aires',  lat:-34.8116417, lng:-58.2633901, dist_dep:11.54 },
     ];
 
-    // Vendedores que NO ven la "Captación de Clientes" / Puerta Fría
-    const PUERTA_FRIA_OCULTA_PARA = new Set(['MARIANO']);
+    // "Captación de Clientes" / Puerta Fría desactivada para todos (27/11/2026).
     function puedeVerPuertaFria_() {
-      const v = String(state.user?.vendedor || '').trim().toUpperCase();
-      return !PUERTA_FRIA_OCULTA_PARA.has(v);
+      return false;
     }
 
     // ===== HOJA DE RUTA: ciclo fijo de 2 semanas por vendedor =====
@@ -1770,8 +1761,7 @@ if (turn !== 'Tarde' && !routeInProgress && sugg.length) {
 }
 
 
-    // ✅ Onboard first time
-    maybeShowOnboard_();
+    // Onboarding desactivado (27/11/2026): solo armaba el perfil que usaba el chat de soporte, ya retirado.
 
     // ✅ Sync offline outbox
     flushOutbox();
@@ -2274,7 +2264,7 @@ function maybeShowTardeModal_(backendData) {
           return;
         }
         openClientModal_(cid, cli, null, '');
-        toast('Modo offline: sin ticket (podés pedirlo al chat)', 'error');
+        toast('Modo offline: sin ticket', 'error');
       } finally {
         el('loader')?.classList.add('hidden');
       }
@@ -2389,13 +2379,7 @@ function maybeShowTardeModal_(backendData) {
       const ticket = String(state.clientView?.ticket || el('client-ticket')?.textContent || '');
 
       if (!ticket || ticket.includes('Sin ticket')) {
-        closeClientModal();
-        toggleAIChat(true);
-        setTimeout(()=> {
-          el('chat-in').value = `Último pedido del cliente ${name} #${id}`;
-          sendChat();
-        }, 250);
-        return;
+        return toast('Este cliente no tiene pedidos registrados', 'error');
       }
 
       openOrderModal(`#${id} ${name}`, ticket);
@@ -3039,11 +3023,9 @@ function maybeShowTardeModal_(backendData) {
               <button onclick="quickSale('${escapeAttr(String(cli.id))}')" class="bg-emerald-600 hover:bg-emerald-500 py-3.5 rounded-xl font-black text-white shadow-md active:scale-95 flex justify-center items-center gap-2"><i class="fas fa-check"></i> Venta OK</button>
               <button onclick="openClientMaps('${escapeAttr(String(cli.id))}')" class="bg-blue-600 hover:bg-blue-500 py-3.5 rounded-xl font-black text-white shadow-md active:scale-95 flex justify-center items-center gap-2"><i class="fas fa-location-arrow"></i> Cómo llegar</button>
             </div>
-            <div class="grid grid-cols-3 gap-2 mt-2">
+            <div class="grid grid-cols-2 gap-2 mt-2">
               <button onclick="openReg('${escapeAttr(String(cli.id))}')" class="btn-press py-2.5 rounded-xl font-black text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5"><i class="fas fa-pen"></i> Motivo</button>
-              <button onclick="openOrderFromClient('${escapeAttr(String(cli.id))}')" class="btn-press py-2.5 rounded-xl font-black text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5"><i class="fas fa-receipt"></i> Pedido</button>
-              <button onclick="openChatWithClientHint('${escapeAttr(String(cli.id))}')" class="btn-press py-2.5 rounded-xl font-black text-[11px] bg-indigo-600 text-white flex items-center justify-center gap-1.5"><i class="fas fa-headset"></i> Guión</button>
-            </div>
+              <button onclick="openOrderFromClient('${escapeAttr(String(cli.id))}')" class="btn-press py-2.5 rounded-xl font-black text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5"><i class="fas fa-receipt"></i> Pedido</button>            </div>
           </div>
         `;
         c.appendChild(div);
@@ -3537,14 +3519,20 @@ Decime qué zonas atacar hoy y cómo repartir entre mañana/tarde.`;
       }, 250);
     }
 
-    function openOrderFromClient(id) {
+    async function openOrderFromClient(id) {
       const cli = (state.db?.clientes || []).find(c => String(c.id) === String(id));
       const name = cli ? displayName(cli) : `#${id}`;
-      toggleAIChat(true, id);
-      setTimeout(()=> {
-        el('chat-in').value = `Último pedido del cliente ${name} #${id}`;
-        sendChat();
-      }, 260);
+      el('loader')?.classList.remove('hidden');
+      try {
+        const res = await api('cliente_lookup', { vendedor: state.user.vendedor, clienteId: String(id) }, 20000);
+        const ticket = String(res?.ticket || '');
+        if (!ticket || ticket.includes('Sin ticket')) return toast('Este cliente no tiene pedidos registrados', 'error');
+        openOrderModal(`#${id} ${name}`, ticket);
+      } catch (e) {
+        toast('Sin señal: no pude traer el último pedido', 'error');
+      } finally {
+        el('loader')?.classList.add('hidden');
+      }
     }
 
     async function sendChat() {
