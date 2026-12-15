@@ -965,6 +965,19 @@
           VIERNES:   [], // Puerta de Hierro — zona nueva, prospección
         },
       },
+      // KEVIN (a prueba desde el 15/12/2026, medio día de 9 a 14): una zona por día,
+      // la misma todas las semanas. Los clientes son de referencia; el objetivo es
+      // hacer capilaridad y armar cartera nueva en cada zona.
+      "KEVIN": (() => {
+        const semana = {
+          LUNES:     ['Ezeiza', 'El Jaguel'],
+          MARTES:    ['Monte Grande'],
+          MIERCOLES: ['Luis Guillón'],
+          JUEVES:    ['Longchamps', 'Guernica', 'Glew'],
+          VIERNES:   ['Claypole', 'Rafael Calzada'],
+        };
+        return { '1': semana, '2': semana };
+      })(),
       // Otros vendedores: agregar acá cuando arme cada uno su hoja de ruta.
     };
 
