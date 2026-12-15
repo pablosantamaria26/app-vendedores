@@ -348,12 +348,12 @@
         <i class="fas fa-chevron-left"></i>
       </button>
       <div class="min-w-0">
-        <p class="text-[10px] font-black uppercase tracking-widest text-amber-500">Hoja de ruta · ciclo 2 semanas</p>
+        <p id="rc-titulo" class="text-[10px] font-black uppercase tracking-widest text-amber-500">Hoja de ruta · ciclo 2 semanas</p>
         <h2 class="text-sm font-black truncate dark:text-white">Mercado Limpio</h2>
       </div>
     </div>
 
-    <div class="px-4 py-3 flex items-center gap-2">
+    <div id="rc-semanas" class="px-4 py-3 flex items-center gap-2">
       <div class="flex gap-1.5 bg-slate-200 dark:bg-slate-800 rounded-xl p-1">
         <button id="rc-w1" onclick="rutaCicloSetSemana('1')" class="px-3 py-1.5 rounded-lg text-xs font-black">SEMANA 1</button>
         <button id="rc-w2" onclick="rutaCicloSetSemana('2')" class="px-3 py-1.5 rounded-lg text-xs font-black">SEMANA 2</button>
@@ -2666,6 +2666,13 @@ function maybeShowTardeModal_(backendData) {
       return !!RUTA_CICLO_DATA[rutaCicloVendedorKey()];
     }
 
+    // Hoja semanal (misma zona cada semana, p. ej. KEVIN): las semanas 1 y 2 son
+    // iguales, así que no se muestran las pestañas de semana ni el "ciclo 2 semanas".
+    function rutaCicloEsSemanal() {
+      const d = RUTA_CICLO_DATA[rutaCicloVendedorKey()];
+      return !!d && (d['1'] === d['2'] || JSON.stringify(d['1']) === JSON.stringify(d['2']));
+    }
+
     // El chip "SEMANA" del header: para vendedores con hoja de ruta armada
     // (2 semanas por día), mostrar esa vista en vez del modal plano viejo
     // — es más útil que una lista alfabética sin orden de días.
@@ -2708,6 +2715,11 @@ function maybeShowTardeModal_(backendData) {
       const { semana, dia } = state.rutaCiclo;
       const actual = rutaCicloSemanaDiaActual();
       const esHoy = (semana === actual.semana && dia === actual.dia);
+      const semanal = rutaCicloEsSemanal();
+      el('rc-semanas')?.classList.toggle('hidden', semanal);
+      el('rc-dias')?.classList.toggle('pt-3', semanal);
+      const tit = el('rc-titulo');
+      if (tit) tit.textContent = semanal ? 'Hoja de ruta · todas las semanas' : 'Hoja de ruta · ciclo 2 semanas';
 
       ['1', '2'].forEach(w => {
         const b = el('rc-w' + w);
@@ -2749,7 +2761,7 @@ function maybeShowTardeModal_(backendData) {
         : [];
 
       card.innerHTML = `
-        <p class="text-[10px] font-black uppercase tracking-widest text-amber-500">Semana ${semana} · ${RUTA_CICLO_DIAS_LABEL[dia]}${esHoy ? ' (hoy)' : ''}</p>
+        <p class="text-[10px] font-black uppercase tracking-widest text-amber-500">${semanal ? '' : 'Semana ' + semana + ' · '}${RUTA_CICLO_DIAS_LABEL[dia]}${esHoy ? ' (hoy)' : ''}</p>
         <h3 class="text-xl font-black mt-1 dark:text-white">${zonas.length ? zonas.join(' · ') : 'Zona nueva — prospección'}</h3>
         <p class="text-sm text-slate-400 mt-1">${clientesHoy.length} cliente${clientesHoy.length === 1 ? '' : 's'} en tu cartera actual</p>
         <div id="rc-progreso"></div>
